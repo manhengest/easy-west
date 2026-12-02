@@ -89,6 +89,10 @@ interface ClickAttribution {
   landingPath?: string
 }
 
+function hasUtm(card: UtmFields): boolean {
+  return Boolean(card.utm_source || card.utm_medium || card.utm_campaign || card.utm_content || card.utm_term)
+}
+
 function filled(value: string | undefined): string | undefined {
   const trimmed = value?.trim()
   return trimmed ? trimmed : undefined
@@ -240,11 +244,11 @@ export function buildMessengerPipelineCard(payload: MessengerLeadPayload): Keycr
   return card
 }
 
-export interface KeycrmLastTouchUpdate {
+export interface KeycrmLastTouchUpdate extends UtmFields {
   custom_fields?: KeycrmCustomField[]
 }
 
-export interface KeycrmCardFill {
+export interface KeycrmCardFill extends UtmFields {
   title: string
   note?: string
   custom_fields: KeycrmCustomField[]
@@ -259,7 +263,9 @@ export function buildLastTouchUpdate(payload: ClickAttribution): KeycrmLastTouch
     textField(KEYCRM_FIELDS.fbclid, payload.fbclid),
   ].filter((field): field is KeycrmCustomField => field !== null)
 
-  return fields.length > 0 ? { custom_fields: fields } : {}
+  const update: KeycrmLastTouchUpdate = fields.length > 0 ? { custom_fields: fields } : {}
+  applyUtm(update, payload)
+  return update
 }
 
 function fieldsFromPending(record: PendingLead): KeycrmCustomField[] {
@@ -276,11 +282,13 @@ function fieldsFromPending(record: PendingLead): KeycrmCustomField[] {
 
 export function buildChatCardFill(record: PendingLead, cardId: number): KeycrmCardFill {
   const note = visitNote(record.kind === 'form' ? 'Форма' : 'Кнопка', record)
-  return {
+  const fill: KeycrmCardFill = {
     title: leadCardTitle(cardId),
     ...(note ? { note } : {}),
     custom_fields: fieldsFromPending(record),
   }
+  applyUtm(fill, record)
+  return fill
 }
 
 export function buildPipelineCardFromPending(record: PendingLead): KeycrmPipelineCard {
@@ -512,7 +520,7 @@ export async function updatePipelineCardLastTouch(
   touch: ClickAttribution,
 ): Promise<KeycrmCardResult> {
   const body = buildLastTouchUpdate(touch)
-  if (!body.custom_fields?.length) {
+  if (!body.custom_fields?.length && !hasUtm(body)) {
     return { ok: true, id: cardId }
   }
   return updatePipelineCard(apiKey, cardId, body)

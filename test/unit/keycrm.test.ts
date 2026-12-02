@@ -136,13 +136,14 @@ describe('buildLastTouchUpdate', () => {
     })
 
     expect(update).toEqual({
+      utm_source: 'facebook',
+      utm_medium: 'cpc',
       custom_fields: [
         { uuid: KEYCRM_FIELDS.lastSource, value: 'facebook' },
         { uuid: KEYCRM_FIELDS.lastMedium, value: 'cpc' },
         { uuid: KEYCRM_FIELDS.fbclid, value: 'click-b' },
       ],
     })
-    expect(JSON.stringify(update)).not.toContain('utm_')
     expect(JSON.stringify(update)).not.toContain(KEYCRM_FIELDS.firstSource)
     expect(JSON.stringify(update)).not.toContain(KEYCRM_FIELDS.gclid)
   })
@@ -167,6 +168,7 @@ describe('updatePipelineCardLastTouch', () => {
           { uuid: KEYCRM_FIELDS.lastSource, value: 'facebook' },
           { uuid: KEYCRM_FIELDS.fbclid, value: 'click-b' },
         ],
+        utm_source: 'facebook',
       }),
     }))
     vi.unstubAllGlobals()
@@ -174,7 +176,7 @@ describe('updatePipelineCardLastTouch', () => {
 })
 
 describe('buildChatCardFill', () => {
-  it('renames the chat card and keeps utm off the update', () => {
+  it('renames the chat card and writes native utm', () => {
     const fill = buildChatCardFill({
       leadId: 'abc1234567',
       kind: 'click',
@@ -190,12 +192,12 @@ describe('buildChatCardFill', () => {
 
     expect(fill.title).toBe('Лід 518')
     expect(fill.note).toContain('Кнопка: Футер')
+    expect(fill.utm_source).toBe('google')
     expect(fill.custom_fields).toEqual(expect.arrayContaining([
       { uuid: KEYCRM_FIELDS.leadId, value: 'abc1234567' },
       { uuid: KEYCRM_FIELDS.lastSource, value: 'google' },
       { uuid: KEYCRM_FIELDS.gclid, value: 'last-click' },
     ]))
-    expect(JSON.stringify(fill)).not.toContain('utm_source')
   })
 })
 

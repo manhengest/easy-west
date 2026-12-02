@@ -476,6 +476,7 @@ describe('POST /api/keycrm/lead-status', () => {
     expect(result).toEqual({ ok: true })
     const put = jsonBody(callsTo(fetchMock, KEYCRM_API_URL).find(entry => (entry[1] as RequestInit).method === 'PUT')!)
     expect(put.title).toBe('Лід 518')
+    expect(put.utm_source).toBe('google')
     expect(put.custom_fields).toEqual(expect.arrayContaining([
       { uuid: KEYCRM_FIELDS.leadId, value: 'abc1234567' },
       { uuid: KEYCRM_FIELDS.gclid, value: 'from-site' },
